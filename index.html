@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor de DCM a IAB (PRO)</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f6; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; background-color: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { color: #007bff; text-align: center; margin-bottom: 30px; }
+        .form-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: bold; color: #555; }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 30px 10px; 
+            min-height: 100px; 
+            border: 2px dashed #ced4da; 
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 1.1rem; 
+            text-align: center; 
+            display: flex;
+            align-items: center; 
+            justify-content: center; 
+            cursor: pointer; 
+            transition: border-color 0.3s ease, background-color 0.3s ease; 
+        }
+        input[type="file"]:hover {
+            border-color: #007bff; 
+            background-color: #e9f5ff; 
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            margin-top: 20px; 
+        }
+        button:hover:not(:disabled) { background-color: #218838; }
+        button:disabled { background-color: #94d3a2; cursor: not-allowed; }
+
+        /* Estilos para el botón de limpiar */
+        #clearFilesButton {
+            background-color: #dc3545; /* Rojo para limpiar */
+            margin-top: 15px; /* Un poco de margen para separarlo */
+        }
+        #clearFilesButton:hover {
+            background-color: #c82333;
+        }
+        #clearFilesButton:disabled {
+            background-color: #ffadad; /* Rojo más claro cuando está deshabilitado */
+            cursor: not-allowed;
+        }
+
+        /* Estilos para la lista de archivos seleccionados */
+        #selectedFilesDisplay {
+            margin-top: 10px; 
+            padding: 10px; 
+            border: 1px solid #eee; 
+            border-radius: 5px; 
+            background-color: #fcfcfc;
+            max-height: 200px; /* Para que no ocupe demasiado espacio */
+            overflow-y: auto; /* Scroll si hay muchos archivos */
+        }
+        #selectedFilesDisplay ul {
+            list-style-type: none; /* Quitar los puntos de lista */
+            padding: 0;
+            margin: 0;
+        }
+        #selectedFilesDisplay li {
+            padding: 5px 0;
+            border-bottom: 1px dotted #e0e0e0; /* Línea separadora suave */
+            font-size: 0.95em;
+            color: #555;
+            word-wrap: break-word; /* Para nombres de archivo largos */
+        }
+        #selectedFilesDisplay li:last-child {
+            border-bottom: none; /* Eliminar la línea del último elemento */
+        }
+
+
+        #overallStatusMessage {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            text-align: center;
+            min-height: 20px; 
+        }
+        .status-info { background-color: #e9ecef; color: #495057; }
+        .status-success { background-color: #d4edda; color: #155524; }
+        .status-error { background-color: #f8d7da; color: #721c24; }
+        .status-warning { background-color: #fff3cd; color: #856404; }
+
+       
+        #downloadAllContainer {
+            margin-top: 25px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        #downloadAllButton {
+            width: auto;
+            padding: 12px 30px;
+            background-color: #007bff;
+            color: white;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            display: inline-block;
+        }
+        #downloadAllButton:hover:not(:disabled) { background-color: #0056b3; }
+
+
+        #downloadLinksContainer {
+            margin-top: 30px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+        }
+
+        .download-item {
+            display: flex; 
+            flex-direction: row; 
+            justify-content: space-between; 
+            align-items: center; 
+            background-color: #f9f9f9;
+            border: 1px solid #e1e1e1;
+            border-radius: 5px;
+            padding: 10px 15px; 
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+        }
+
+        .download-item-info { 
+            display: flex;
+            align-items: center;
+            flex-grow: 1; 
+            overflow: hidden; 
+        }
+
+        .download-item .file-name {
+            font-weight: bold;
+            color: #333;
+            margin-right: 10px; 
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
+        .download-item .status-icon {
+            font-size: 1.2rem;
+            width: 25px;
+            flex-shrink: 0;
+            text-align: center;
+        }
+
+        .download-item-actions {
+            flex-shrink: 0; 
+            margin-left: 10px; 
+        }
+
+        .download-item a {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 10px; 
+            background-color: #007bff;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            transition: background-color 0.3s ease;
+            min-width: unset; 
+            width: 35px;
+            height: 35px; 
+            box-sizing: border-box;
+        }
+        .download-item a:hover { background-color: #0056b3; }
+
+        .download-item .download-icon {
+            font-size: 1.3em;
+            margin-right: 0; 
+            line-height: 1;
+        }
+
+        .status-icon.success { color: #28a745; }
+        .status-icon.error { color: #dc3545; }
+        .status-icon.processing { color: #007bff; animation: spin 1s linear infinite; }
+
+        .loading {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Conversor de DCM a IAB (Profesional)</h1>
+        <ul>
+			<li style="list-style-type: circle;">Sube uno o varios archivos ZIP de tus banners tipo DCM. Puedes arrastrar todos los que quieras y se irán acumulando en un listado.</li>
+			<li style="list-style-type: circle;"><strong>Atención:</strong> El programa siempre buscará el archivo llamado "index.html" dentro de tus ZIPs. Asegúrate de que este sea el nombre del HTML principal del banner.</li>
+			<li style="list-style-type: circle;">El programa cambiará el nombre del ZIP automáticamente (ej. "banner_DCM.zip" -&gt; "banner_IAB.zip").</li>
+			<li style="list-style-type: circle;">No te preocupes si subes por error un archivo no válido, el programa simplemente mostrará un error al procesar pero no afectará al resto de archivos.</li>
+        </ul>
+
+        <div class="form-group">
+            <label for="zipFileInput">Selecciona tus archivos ZIP (puedes seleccionar varios):</label>
+            <input type="file" id="zipFileInput" accept=".zip" multiple="">
+            <!-- Nuevo elemento para mostrar los archivos seleccionados -->
+            <div id="selectedFilesDisplay">
+                <p>No hay archivos seleccionados aún.</p>
+            </div>
+            <!-- Nuevo botón para limpiar la selección -->
+            <button id="clearFilesButton" style="display: none; margin-top: 10px;">Limpiar selección de archivos</button>
+        </div>
+        
+        <button id="processButton" disabled="">Procesar ZIP(s)</button>
+
+        <div id="overallStatusMessage" class="status-info">Esperando archivo(s) ZIP...</div>
+
+        <div id="downloadAllContainer" style="display:none;">
+            <button id="downloadAllButton" disabled="">Generando ZIP de todos los archivos...</button>
+        </div>
+
+        <div id="downloadLinksContainer">
+            <!-- Aquí se añadirán dinámicamente los enlaces de descarga individual -->
+        </div>
+    </div>
+
+    <!-- Carga de la librería JSZip (versión minificada incrustada) -->
+    <script src="script/jszip.min.js"></script>
+
+  <!-- Tu lógica JavaScript principal -->
+<script>
+    // --- CONFIGURACIÓN DE MODIFICACIONES ---
+    const modificationRules = [
+        // --- REGLAS DE LIMPIEZA (se aplican siempre si los elementos existen) ---
+        {
+            description: "Eliminar el primer script con type='text/javascript' (posible clicktag DCM antiguo)",
+            selectors: ["script[type='text/javascript']"],
+            action: "removeElement"
+        },
+        {
+            description: "Eliminar capa '#click-overlay' (específico de banners Celtra)",
+            selectors: ["div#click-overlay"],
+            action: "removeElement"
+        },
+
+        // --- REGLAS PARA AÑADIR EL CLICKTAG Y SUS ESTILOS (PRIORIZADAS POR CONDICIÓN) ---
+
+        // 1. Si es un banner de Celtra (no incluidos los banners con legal)
+
+        {
+            description: "Añadir capa CLICK al div.screen (si existe div.screen Y NO hay iframe)",
+            selectors: ["div.screen"], // Se añade al final de este elemento
+            action: "appendHTML",
+            value: '<!-- CLICK LAYER START--><div class="click pointer-events-all"><a href="#clicktag" id="clicktag"></a></div><!-- CLICK LAYER END-->',
+            condition: {
+                type: "and",
+                conditions: [
+                    { type: "exists", selector: "div.screen" },
+                    { type: "notExists", selector: "iframe.custom-code-iframe" }
+                ]
+            }
+        },
+		
+		{
+            description: "Añadir estilos para la capa .click y el enlace que contiene",
+            selectors: ["style"], 
+            action: "appendHTML",
+            value: '.click { position: absolute; width: 100%; height: 100%; cursor: pointer; z-index:100;} .click a {display: block; position: absolute; width: 100%; height: 100%; cursor: pointer;}',
+            condition: {
+                type: "and",
+                conditions: [
+                    { type: "exists", selector: "div.screen" },
+                    { type: "notExists", selector: "iframe.custom-code-iframe" }
+                ]
+            }
+        },
+
+        // 2. Banners HTML hechos "a mano" (NO se añade capa, se modifica el enlace existente)
+        {
+            description: "Modificar el href del enlace tipo DCM",
+            selectors: ["a"], // Se añade al final del body
+            action: "setAttribute",
+			attribute: "href",
+            value: "#clicktag",
+            condition: {
+                type: "and",
+                conditions: [
+                    { type: "notExists", selector: "iframe.custom-code-iframe" },
+                    { type: "notExists", selector: "div.screen" }
+                ]
+            }
+        },
+		
+		{
+            description: "Añadir ID al enlace tipo DCM",
+            selectors: ["a"], // Se añade al final del body
+            action: "setAttribute",
+			attribute: "id",
+            value: "clicktag",
+            condition: {
+                type: "and",
+                conditions: [
+                    { type: "notExists", selector: "iframe.custom-code-iframe" },
+                    { type: "notExists", selector: "div.screen" }
+                ]
+            }
+        },
+
+        // --- REGLAS GENERALES (se aplican siempre) ---
+        
+        {
+            description: "Añadir script al final del head (getUriParams)",
+            selectors: ["head"],
+            action: "appendScript",
+            value: "var getUriParams = function() { var query_string = {}; var query = window.location.search.substring(1); var parmsArray = query.split('&'); if(parmsArray.length <= 0) return query_string; for(var i = 0; i < parmsArray.length; i++) {var pair = parmsArray[i].split('=');var val = decodeURIComponent(pair[1]); if (val != '' && pair[0] != '') query_string[pair[0]] = val;} return query_string; }();"
+        },
+        {
+            description: "Añadir script al final del body (aplicar clicktag dinámico)",
+            selectors: ["body"],
+            action: "appendScript",
+            value: "document.getElementById('clicktag').setAttribute('href', getUriParams.clicktag); document.getElementById('clicktag').setAttribute('target', getUriParams.target);"
+        }
+    ];
+
+    // --- Elementos del DOM ---
+    const zipFileInput = document.getElementById('zipFileInput');
+    const processButton = document.getElementById('processButton');
+    const overallStatusMessage = document.getElementById('overallStatusMessage');
+    const downloadLinksContainer = document.getElementById('downloadLinksContainer');
+    const downloadAllContainer = document.getElementById('downloadAllContainer'); 
+    const downloadAllButton = document.getElementById('downloadAllButton');     
+    const selectedFilesDisplay = document.getElementById('selectedFilesDisplay'); // NUEVO
+    const clearFilesButton = document.getElementById('clearFilesButton');       // NUEVO
+
+    // Almacenará los ZIPs procesados con éxito para la descarga masiva
+    const processedZipBlobs = []; 
+
+    // NUEVO: Array para almacenar todos los archivos ZIP seleccionados por el usuario
+    let selectedFiles = []; 
+
+    // --- Funciones de Utilidad ---
+
+    // NUEVO: Actualiza la visualización de los archivos seleccionados
+    function updateSelectedFilesDisplay() {
+        if (selectedFiles.length === 0) {
+            selectedFilesDisplay.innerHTML = '<p>No hay archivos seleccionados aún.</p>';
+            processButton.disabled = true;
+            clearFilesButton.style.display = 'none'; // Ocultar botón de limpiar si no hay archivos
+            updateOverallStatus('Esperando archivo(s) ZIP...', 'info');
+        } else {
+            const fileListHtml = selectedFiles.map(file => `<li>${file.name}</li>`).join('');
+            selectedFilesDisplay.innerHTML = `<ul>${fileListHtml}</ul>`;
+            processButton.disabled = false;
+            clearFilesButton.style.display = 'block'; // Mostrar botón de limpiar
+            updateOverallStatus(`Seleccionado(s) ${selectedFiles.length} archivo(s). Listo para procesar.`, 'info');
+        }
+    }
+
+    function updateOverallStatus(message, type = 'info', showSpinner = false) {
+        overallStatusMessage.className = `status-${type}`;
+        let content = message;
+        if (showSpinner) {
+            content = `<span class="loading"></span> ${message}`;
+        }
+        overallStatusMessage.innerHTML = content;
+    }
+
+    function disableForm(disabled) {
+        zipFileInput.disabled = disabled;
+        processButton.disabled = disabled;
+        clearFilesButton.disabled = disabled; // Deshabilitar también el botón de limpiar
+    }
+
+    function generateOutputZipName(inputFileName) {
+        const lastDotIndex = inputFileName.lastIndexOf('.');
+        let nameWithoutExtension = inputFileName;
+        let extension = '';
+
+        if (lastDotIndex !== -1) {
+            nameWithoutExtension = inputFileName.substring(0, lastDotIndex);
+            extension = inputFileName.substring(lastDotIndex);
+        }
+
+        if (/DCM/i.test(nameWithoutExtension)) {
+            return nameWithoutExtension.replace(/DCM/gi, 'IAB') + extension;
+        } else {
+            return nameWithoutExtension + '_IAB' + extension;
+        }
+    }
+
+    function createDownloadItem(fileName) {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = 'download-item';
+        itemDiv.innerHTML = `
+            <div class="download-item-info">
+                <span class="file-name">${fileName}</span>
+                <span class="status-icon processing">⚙️</span>
+            </div>
+            <div class="download-item-actions">
+                <a href="#" style="display:none;" download>
+                    <span class="download-icon">⬇</span>
+                </a>
+            </div>
+        `;
+        downloadLinksContainer.appendChild(itemDiv);
+        return {
+            item: itemDiv,
+            statusIcon: itemDiv.querySelector('.status-icon'),
+            downloadAnchor: itemDiv.querySelector('a'),
+        };
+    }
+
+    // --- Lógica Principal ---
+
+    // Modificado: Este evento ahora acumula archivos en 'selectedFiles'
+    zipFileInput.addEventListener('change', (e) => {
+        const newFiles = Array.from(e.target.files); // Obtener los archivos recién seleccionados
+        
+        newFiles.forEach(newFile => {
+            // Comprobar si ya existe un archivo con el mismo nombre y tamaño para evitar duplicados
+            const isDuplicate = selectedFiles.some(existingFile => 
+                existingFile.name === newFile.name && existingFile.size === newFile.size
+            );
+            if (!isDuplicate) {
+                selectedFiles.push(newFile);
+            } else {
+                console.log(`Archivo duplicado ignorado: ${newFile.name}`);
+            }
+        });
+
+        // Importante: Limpiar el valor del input para que el evento 'change' se dispare de nuevo
+        // si el usuario selecciona los mismos archivos o los arrastra de nuevo después de limpiar.
+        zipFileInput.value = ''; 
+
+        updateSelectedFilesDisplay(); // Actualizar la lista visible de archivos
+        
+        // Limpiar resultados de procesamiento anteriores si se añaden nuevos archivos
+        downloadLinksContainer.innerHTML = ''; 
+        downloadAllContainer.style.display = 'none'; 
+        processedZipBlobs.length = 0; 
+    });
+
+    // NUEVO: Evento para limpiar todos los archivos seleccionados
+    clearFilesButton.addEventListener('click', () => {
+        selectedFiles = []; // Vaciar el array de archivos
+        updateSelectedFilesDisplay(); // Actualizar la interfaz (mostrar "No hay archivos...")
+        downloadLinksContainer.innerHTML = ''; // Limpiar resultados de procesamiento anteriores
+        downloadAllContainer.style.display = 'none';
+        processedZipBlobs.length = 0;
+        processButton.disabled = true; // Deshabilitar el botón de procesar
+        updateOverallStatus('Esperando archivo(s) ZIP...', 'info'); // Resetear el mensaje de estado
+    });
+
+
+    processButton.addEventListener('click', async () => {
+        // Modificado: Ahora opera sobre el array 'selectedFiles'
+        const filesToProcess = selectedFiles; 
+        const htmlFileName = "index.html"; 
+
+        if (filesToProcess.length === 0) {
+            updateOverallStatus('Por favor, selecciona al menos un archivo ZIP.', 'error');
+            return;
+        }
+
+        disableForm(true);
+        updateOverallStatus(`Procesando ${filesToProcess.length} archivo(s)...`, 'info', true);
+        downloadLinksContainer.innerHTML = ''; 
+        downloadAllContainer.style.display = 'none'; 
+        downloadAllButton.disabled = true; 
+        downloadAllButton.textContent = "Generando ZIP de todos los archivos..."; 
+        processedZipBlobs.length = 0; 
+
+        const results = [];
+
+        // Modificado: Iterar sobre 'filesToProcess'
+        for (let i = 0; i < filesToProcess.length; i++) {
+            const file = filesToProcess[i];
+            const outputZipName = generateOutputZipName(file.name);
+            const downloadItem = createDownloadItem(file.name);
+            
+            try {
+                downloadItem.statusIcon.textContent = '⚙️';
+                downloadItem.statusIcon.className = 'status-icon processing';
+                
+                const result = await processSingleZipFile(file, htmlFileName, outputZipName);
+                results.push({ fileName: file.name, success: true, result: result });
+                processedZipBlobs.push(result);
+                
+                const url = URL.createObjectURL(result.blob);
+                downloadItem.downloadAnchor.href = url;
+                downloadItem.downloadAnchor.download = outputZipName;
+                downloadItem.downloadAnchor.style.display = 'inline-flex';
+                downloadItem.statusIcon.textContent = '✅';
+                downloadItem.statusIcon.className = 'status-icon success';
+
+            } catch (error) {
+                console.error(`Error al procesar '${file.name}':`, error);
+                results.push({ fileName: file.name, success: false, error: error.message });
+                downloadItem.statusIcon.textContent = '❌';
+                downloadItem.statusIcon.className = 'status-icon error';
+                downloadItem.downloadAnchor.style.display = 'none';
+                downloadItem.item.title = `Error: ${error.message}`;
+            }
+        }
+
+        disableForm(false);
+        const successfulCount = results.filter(r => r.success).length;
+        const errorCount = results.filter(r => !r.success).length;
+
+        if (successfulCount === filesToProcess.length) {
+            updateOverallStatus(`Procesamiento completado con éxito para ${successfulCount} archivo(s).`, 'success');
+        } else if (errorCount === filesToProcess.length) {
+            updateOverallStatus(`Error al procesar todos los archivos. Ver detalles arriba.`, 'error');
+        } else {
+            updateOverallStatus(`Procesamiento completado. ${successfulCount} archivo(s) procesado(s) con éxito, ${errorCount} con errores.`, 'warning');
+        }
+
+        if (processedZipBlobs.length > 0) {
+            downloadAllContainer.style.display = 'block';
+            downloadAllButton.disabled = false;
+            downloadAllButton.textContent = `Descargar todos los ${processedZipBlobs.length} ZIPs`;
+        } else {
+            downloadAllContainer.style.display = 'none';
+        }
+
+        // --- CAMBIO SOLICITADO: Limpiar la lista de archivos seleccionados después de procesar ---
+        selectedFiles = []; // Vaciar el array de archivos
+        updateSelectedFilesDisplay(); // Actualizar la interfaz para mostrar "No hay archivos seleccionados aún."
+        // --- FIN DEL CAMBIO SOLICITADO ---
+    });
+
+    // --- NUEVO: Evento para el botón "Descargar todos" ---
+    downloadAllButton.addEventListener('click', async () => {
+        if (processedZipBlobs.length === 0) {
+            alert('No hay ZIPs procesados con éxito para descargar.');
+            return;
+        }
+
+        downloadAllButton.disabled = true;
+        downloadAllButton.textContent = 'Generando ZIP maestro... por favor espera';
+        updateOverallStatus('Creando ZIP maestro con todos los archivos...', 'info', true);
+
+        const masterZip = new JSZip();
+        for (const { blob, outputZipName } of processedZipBlobs) {
+            // Asegúrate de que el nombre del archivo dentro del ZIP maestro sea único
+            // Podrías añadir un contador o asegurar que outputZipName ya es único
+            masterZip.file(outputZipName, blob);
+        }
+
+        try {
+            const content = await masterZip.generateAsync({
+                type: "blob",
+                compression: "DEFLATE",
+                compressionOptions: { level: 9 }
+            });
+
+            const url = URL.createObjectURL(content);
+            const tempLink = document.createElement('a');
+            tempLink.href = url;
+            tempLink.download = `Todos_los_banners_IAB_${new Date().toISOString().slice(0, 10)}.zip`; // Nombre del ZIP maestro
+            document.body.appendChild(tempLink);
+            tempLink.click();
+            document.body.removeChild(tempLink);
+            URL.revokeObjectURL(url); // Liberar memoria
+
+            updateOverallStatus(`¡Todos los ${processedZipBlobs.length} ZIPs han sido empaquetados y descargados!`, 'success');
+        } catch (error) {
+            console.error("Error al generar el ZIP maestro:", error);
+            updateOverallStatus(`Error al generar el ZIP maestro: ${error.message}`, 'error');
+        } finally {
+            downloadAllButton.disabled = false;
+            downloadAllButton.textContent = `Descargar todos los ${processedZipBlobs.length} ZIPs`;
+        }
+    });
+
+
+    async function processSingleZipFile(file, htmlFileName, outputZipName) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const zipData = e.target.result;
+                    const zip = await JSZip.loadAsync(zipData);
+
+                    let htmlFilePath = null;
+                    const allZipEntries = {};
+                    const potentialHtmlMatches = [];
+
+                    zip.forEach((relativePath, zipEntry) => {
+                        allZipEntries[relativePath] = zipEntry;
+                        // Ahora siempre buscamos por "index.html"
+                        if (!zipEntry.dir && relativePath.endsWith(htmlFileName)) {
+                            potentialHtmlMatches.push(relativePath);
+                        }
+                    });
+
+                    // Modificamos la lógica de búsqueda para index.html
+                    if (potentialHtmlMatches.length === 0) {
+                        throw new Error(`No se encontró el archivo 'index.html' (o un archivo que termine así) dentro de '${file.name}'.`);
+                    } else {
+                        // Priorizamos 'index.html' en la raíz
+                        const rootIndexMatch = potentialHtmlMatches.find(path => path === 'index.html');
+                        if (rootIndexMatch) {
+                            htmlFilePath = rootIndexMatch;
+                        } else {
+                            // Si no está en la raíz, buscamos en una subcarpeta directa
+                            const subfolderIndexMatches = potentialHtmlMatches.filter(path => {
+                                const parts = path.split('/');
+                                return parts.length === 2 && parts[1] === 'index.html';
+                            });
+
+                            if (subfolderIndexMatches.length === 1) {
+                                htmlFilePath = subfolderIndexMatches[0];
+                            } else if (subfolderIndexMatches.length > 1) {
+                                throw new Error(`Se encontraron múltiples 'index.html' en diferentes subcarpetas de '${file.name}'. El programa no puede determinar cuál usar.`);
+                            } else {
+                                throw new Error(`No se encontró 'index.html' en la raíz ni en una subcarpeta directa de '${file.name}'.`);
+                            }
+                        }
+                    }
+
+                    if (!htmlFilePath) {
+                         throw new Error(`Error interno: no se pudo determinar la ruta del archivo HTML principal para '${file.name}'.`);
+                    }
+
+                    const htmlContent = await zip.file(htmlFilePath).async("string");
+
+                    // --- Lógica para renombrar la carpeta raíz ---
+                    let originalRootFolderName = null;
+                    let newRootFolderName = null;
+
+                    const firstSlashInHtmlPath = htmlFilePath.indexOf('/');
+                    const potentialOriginalRootNameFromHtmlPath = firstSlashInHtmlPath !== -1 ? htmlFilePath.substring(0, firstSlashInHtmlPath) : null;
+
+                    if (potentialOriginalRootNameFromHtmlPath) {
+                        let isTrulySingleRootFolder = true;
+                        const rootFolderWithSlash = potentialOriginalRootNameFromHtmlPath + '/';
+
+                        for (const relativePath in allZipEntries) {
+                            // Ignorar si es la propia carpeta raíz o archivos de macOS
+                            if (relativePath === rootFolderWithSlash || relativePath.startsWith('__MACOSX/')) {
+                                continue;
+                            }
+                            // Si hay algún archivo que no empieza con la carpeta raíz, no es una única carpeta raíz
+                            if (!relativePath.startsWith(rootFolderWithSlash)) {
+                                isTrulySingleRootFolder = false;
+                                break;
+                            }
+                        }
+
+                        if (isTrulySingleRootFolder) {
+                            originalRootFolderName = potentialOriginalRootNameFromHtmlPath;
+                            newRootFolderName = outputZipName.replace(/\.zip$/i, ''); // Nuevo nombre sin extensión
+                        }
+                    }
+
+                    // --- Aplicar modificaciones al HTML ---
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(htmlContent, "text/html");
+                    applyModificationsToDOM(doc);
+                    const modifiedHtmlContent = `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
+
+                    // --- Re-empaquetar en un nuevo ZIP ---
+                    const newZip = new JSZip();
+
+                    // Añadir el archivo HTML modificado, aplicando el posible cambio de ruta de la carpeta raíz
+                    let modifiedHtmlTargetPath = htmlFilePath;
+                    if (originalRootFolderName && newRootFolderName && htmlFilePath.startsWith(originalRootFolderName + '/')) {
+                        modifiedHtmlTargetPath = newRootFolderName + htmlFilePath.substring(originalRootFolderName.length);
+                    }
+                    newZip.file(modifiedHtmlTargetPath, modifiedHtmlContent);
+
+                    // Añadir los otros archivos y directorios, aplicando el renombrado de la carpeta raíz
+                    for (const path in allZipEntries) {
+                        if (path !== htmlFilePath) { // Excluimos el archivo HTML original, ya hemos añadido el modificado
+                            const zipEntry = allZipEntries[path];
+                            let targetPath = path;
+
+                            if (originalRootFolderName && newRootFolderName) {
+                                if (path.startsWith(originalRootFolderName + '/')) {
+                                    targetPath = newRootFolderName + path.substring(originalRootFolderName.length);
+                                } else if (path === originalRootFolderName + '/') {
+                                    // Manejar la propia entrada del directorio raíz (ej. "mi_carpeta/")
+                                    targetPath = newRootFolderName + '/';
+                                }
+                            }
+
+                            if (zipEntry.dir) {
+                                // Asegurarse de que el directorio se crea si es necesario
+                                if (targetPath && targetPath !== '/') {
+                                    newZip.folder(targetPath);
+                                }
+                            } else {
+                                const fileContent = await zipEntry.async("arraybuffer");
+                                newZip.file(targetPath, fileContent);
+                            }
+                        }
+                    }
+
+                    // Generar el nuevo ZIP para descarga
+                    const content = await newZip.generateAsync({
+                        type: "blob",
+                        compression: "DEFLATE",
+                        compressionOptions: {
+                            level: 9 // Intenta con el nivel máximo de compresión
+                        }
+                    });
+
+                    resolve({ blob: content, outputZipName: outputZipName });
+
+                } catch (innerError) {
+                    reject(innerError);
+                }
+            };
+            reader.onerror = (e) => {
+                reject(new Error(`Error al leer el archivo ZIP '${file.name}': ${e.target.error}`));
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+
+    function applyModificationsToDOM(doc) {
+        console.log("  > Aplicando reglas de modificación HTML..."); 
+
+        for (const rule of modificationRules) {
+            let shouldApplyRule = true; // Asumimos que la regla debe aplicarse a menos que una condición lo impida
+
+            // Evaluar la condición de la regla, si existe
+            if (rule.condition) {
+                if (rule.condition.type === "exists") {
+                    shouldApplyRule = doc.querySelector(rule.condition.selector) !== null;
+                } else if (rule.condition.type === "notExists") {
+                    shouldApplyRule = doc.querySelector(rule.condition.selector) === null;
+                } else if (rule.condition.type === "and") {
+                    // Todas las sub-condiciones deben ser verdaderas
+                    shouldApplyRule = rule.condition.conditions.every(subCondition => {
+                        if (subCondition.type === "exists") {
+                            return doc.querySelector(subCondition.selector) !== null;
+                        } else if (subCondition.type === "notExists") {
+                            return doc.querySelector(subCondition.selector) === null;
+                        }
+                        console.warn(`    [Advertencia] Tipo de sub-condición desconocido "${subCondition.type}" en la regla "${rule.description}".`);
+                        return false; // Tipo de sub-condición desconocido
+                    });
+                } else {
+                    console.warn(`    [Advertencia] Tipo de condición desconocido "${rule.condition.type}" para la regla "${rule.description}". Saltando condición.`);
+                    shouldApplyRule = false; // Tipo de condición desconocido, no se aplica
+                }
+            }
+
+            // Si la condición no se cumple (o era desconocida), pasamos a la siguiente regla
+            if (!shouldApplyRule) {
+                // console.log(`    - Regla NO aplicada: "${rule.description}" (condición no cumplida).`); // Descomenta para depuración
+                continue; // Ir a la siguiente regla
+            }
+
+            // Si llegamos aquí, la regla no tiene condición o su condición se cumplió.
+            let applied = false;
+            for (const selector of rule.selectors) {
+                const elements = doc.querySelectorAll(selector);
+                if (elements.length > 0) {
+                    const firstElement = elements[0]; // Aplica al primer elemento encontrado
+
+                    switch (rule.action) {
+                        case "replaceText":
+                            firstElement.textContent = rule.value;
+                            break;
+                        case "replaceHTML":
+                            firstElement.innerHTML = rule.value;
+                            break;
+                        case "appendHTML":
+                            firstElement.insertAdjacentHTML('beforeend', rule.value);
+                            break;
+                        case "prependHTML":
+                            firstElement.insertAdjacentHTML('afterbegin', rule.value);
+                            break;
+                            
+                        case "insertHTMLBefore":
+                            firstElement.insertAdjacentHTML('beforebegin', rule.value);
+                            break;
+                            
+                        case "setAttribute":
+                            if (rule.attribute) {
+                                firstElement.setAttribute(rule.attribute, rule.value);
+                            } else {
+                                console.warn(`    [Advertencia] Regla "${rule.description}" (setAttribute): Falta 'attribute'.`);
+                            }
+                            break;
+                        case "removeAttribute":
+                            if (rule.attribute) {
+                                firstElement.removeAttribute(rule.attribute);
+                            } else {
+                                console.warn(`    [Advertencia] Regla "${rule.description}" (removeAttribute): Falta 'attribute'.`);
+                            }
+                            break;
+                        case "addClass":
+                            firstElement.classList.add(rule.value);
+                            break;
+                        case "removeClass":
+                            firstElement.classList.remove(rule.value);
+                            break;
+                        case "removeElement":
+                            firstElement.remove();
+                            break;
+                        case "appendScript": // Acción para añadir scripts
+                            const scriptElement = doc.createElement('script');
+                            scriptElement.textContent = rule.value;
+                            firstElement.appendChild(scriptElement);
+                            break;
+                        case "appendStyleTagWithContent": // NUEVA ACCIÓN para añadir estilos de forma robusta
+                            let styleElement = doc.querySelector('style');
+                            if (!styleElement) {
+                                styleElement = doc.createElement('style');
+                                firstElement.appendChild(styleElement); // firstElement será <head>
+                            }
+                            styleElement.textContent += rule.value; // Añade contenido al estilo existente o nuevo
+                            break;	
+							
+					    case "replaceString":
+                            if (rule.searchString && rule.replaceString !== undefined) {
+                                let content;
+                                if (rule.useInnerHTML !== false) {
+                                    content = firstElement.innerHTML;
+                                } else {
+                                    content = firstElement.textContent;
+                                }
+                                
+                                let searchRegExp;
+                                try {
+                                    const flags = rule.flags === undefined ? 'g' : rule.flags; 
+                                    searchRegExp = new RegExp(rule.searchString, flags);
+                                } catch (e) {
+                                    console.error(`    [Error] Regla "${rule.description}" (replaceString): Expresión regular inválida "${rule.searchString}".`, e);
+                                    continue;
+                                }
+
+                                let modifiedContent = content.replace(searchRegExp, rule.replaceString);
+
+                                if (rule.useInnerHTML !== false) {
+                                    firstElement.innerHTML = modifiedContent;
+                                } else {
+                                    firstElement.textContent = modifiedContent;
+                                }
+                            } else {
+                                console.warn(`    [Advertencia] Regla "${rule.description}" (replaceString): Faltan 'searchString' o 'replaceString'.`);
+                            }
+                            break;
+							
+					
+                        case "replaceAttributeString": 
+                            if (rule.attribute && rule.searchString && rule.replaceString !== undefined) {
+                                let originalAttributeValue = firstElement.getAttribute(rule.attribute);
+                                
+                                if (originalAttributeValue === null) {
+                                    // console.log(`    - Regla NO aplicada: "${rule.description}" (atributo '${rule.attribute}' no encontrado en el elemento).`); // Descomenta para depuración
+                                    break; 
+                                }
+
+                                let searchRegExp;
+                                try {
+                                    // 'g' (global) por defecto si no se especifican flags
+                                    const flags = rule.flags === undefined ? 'g' : rule.flags; 
+                                    searchRegExp = new RegExp(rule.searchString, flags);
+                                } catch (e) {
+                                    console.error(`    [Error] Regla "${rule.description}" (replaceAttributeString): Expresión regular inválida "${rule.searchString}".`, e);
+                                    break; // Saltar esta regla si la regex es inválida
+                                }
+
+                                let modifiedAttributeValue = originalAttributeValue.replace(searchRegExp, rule.replaceString);
+                                firstElement.setAttribute(rule.attribute, modifiedAttributeValue);
+                            } else {
+                                console.warn(`    [Advertencia] Regla "${rule.description}" (replaceAttributeString): Faltan 'attribute', 'searchString' o 'replaceString'.`);
+                            }
+                            break;
+							
+                        default:
+                            console.warn(`    [Advertencia] Acción desconocida "${rule.action}" para la regla "${rule.description}".`);
+                            continue;
+                    }
+                       
+                    // console.log(`    - Regla aplicada: "${rule.description}" usando selector "${selector}".`); // Descomenta para depuración
+                    applied = true;
+                    break; 
+                }
+            }
+            if (!applied) {
+                // console.log(`    - Regla NO aplicada: "${rule.description}" (no se encontró ningún elemento con los selectores).`); // Descomenta para depuración
+            }
+        }
+    }
+
+    // Inicializar la visualización de archivos seleccionados al cargar la página
+    updateSelectedFilesDisplay();
+</script>
+
+</body></html>
